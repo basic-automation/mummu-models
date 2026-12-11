@@ -1,0 +1,77 @@
+{
+  "model": "kokoro",
+  "release": "kokoro-v1",
+  "source": {
+    "repo": "hexgrad/Kokoro-82M",
+    "file": "kokoro-v1_0.pth",
+    "sha256": "496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4",
+    "license": "Apache-2.0"
+  },
+  "assets": [
+    {
+      "name": "kokoro-vocoder-pruned-k11.safetensors",
+      "url": "https://github.com/basic-automation/mummu-models/releases/download/kokoro-v1/kokoro-vocoder-pruned-k11.safetensors",
+      "sha256": "7459a578c8783c27d16bc3a8967a760c30a38ce3f6f61ce7ff19896a271cb7e0",
+      "size": 19684816,
+      "format": "safetensors, F32",
+      "contents": "decoder.generator.resblocks.{0,1,3,4}.convs{1,2}.{0,1,2}.{weight,bias}: replaces those tensors of kokoro-v1_0.pth; every other weight comes from the source file",
+      "metadata": {
+        "branch_drop": "2"
+      }
+    }
+  ],
+  "conversion": [
+    {
+      "pass": "branch-drop",
+      "detail": "each vocoder upsampling stage averages three AdaINResBlock1 branches (kernels 3, 7, 11); the kernel-11 branch (resblocks 2 and 5) is removed at both stages"
+    },
+    {
+      "pass": "self-distillation fine-tune",
+      "tool": "mummu examples/vocoder-distill.rs (--features distill), STAGES=both, whole sentences",
+      "teacher": "unmodified kokoro-v1_0.pth at fp32",
+      "data": "64 synthetic phoneme sentences (bigram walk over the built-in sample's ids), voice af_heart; no dataset",
+      "loss": "vocoder output log-magnitude plus complex spectrum mag*e^(i*sin(phase)) through both stages, the second upsample and the noise branch",
+      "steps": 600,
+      "trained": "the 24 kept resblock convs (weights and biases)"
+    },
+    {
+      "pass": "export",
+      "detail": "fine-tuned convs as safetensors, F32, shapes [co, ci, k] (weight norm folded)"
+    }
+  ],
+  "runtime": {
+    "mummu_knob": "kokoro.vocoder.branch_drop level 3 (approved; picked by mummu::auto when measurably faster)",
+    "output_stage": "mummu::audio::post::Config::clean(): spectral gate (35th percentile x3, min gain 0.05, 7x5 smoothing), de-esser 4.5-10 kHz (up to -8 dB) with taper above 10 kHz, compressor -26 dBFS 3:1 5/80 ms, speech RMS to -14 dBFS with -1 dBFS look-ahead limiter"
+  },
+  "quality": {
+    "held_out_log_magnitude_rms_error_db": {
+      "branch_dropped_untuned": 26.48,
+      "fine_tuned": 2.16
+    },
+    "held_out_complex_spectrum_snr_db": {
+      "branch_dropped_untuned": 9.2,
+      "fine_tuned": 19.1
+    },
+    "log_spectral_distance_vs_fp32_db": {
+      "default": 0.46,
+      "fine_tuned_raw": 8.79,
+      "note": "4 sentences; mummu's automatic gate is 2.0, so it is not accepted automatically"
+    },
+    "whisper_tiny_en": {
+      "sentences": 4,
+      "default_raw": {
+        "wer_pct": 0.0,
+        "cer_pct": 0.0
+      },
+      "fine_tuned_raw": {
+        "wer_pct": 6.0,
+        "cer_pct": 2.4
+      },
+      "fine_tuned_with_cleanup_chain": {
+        "wer_pct": 6.8,
+        "cer_pct": 2.9
+      }
+    },
+    "listening": "approved by ear with the cleanup chain (2026-12-11), chosen over the untuned branch drop, a stage-local fine-tune and a log-magnitude-loss fine-tune"
+  }
+}

@@ -1,0 +1,13 @@
+Kokoro-82M vocoder variant (mummu-models release kokoro-v1)
+
+This release contains weights derived from Kokoro-82M by hexgrad
+(https://huggingface.co/hexgrad/Kokoro-82M), file kokoro-v1_0.pth,
+licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Changes made by Mummu (https://github.com/basic-automation/mummu):
+the vocoder's kernel-11 residual-block branch was removed at both
+upsampling stages, and the remaining residual-block convolutions
+(24 tensors with their biases) were fine-tuned by self-distillation
+against the unmodified model. Only those convolutions are distributed
+here; every other weight is loaded from the original kokoro-v1_0.pth.
+See manifest.json for the procedure and quality measurements.

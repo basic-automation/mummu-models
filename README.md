@@ -13,4 +13,4 @@ Mummu fetches and caches these automatically; nothing here is needed by hand.
 
 | Model | Source | Licence | Status |
 |---|---|---|---|
-| — | — | — | none published yet |
+| [kokoro](kokoro/manifest.json) (`kokoro-v1`): fine-tuned pruned vocoder | [hexgrad/Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) | Apache-2.0 | published |
